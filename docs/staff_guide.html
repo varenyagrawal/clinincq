@@ -1,0 +1,751 @@
+<title>Staff Guide — Center for Advanced Homeopathy Queue System</title>
+<style>
+  /* ── Tokens ── */
+  :root {
+    --bg:         #f6f5f1;
+    --surface:    #ffffff;
+    --border:     #e2dfd6;
+    --text:       #1a2e22;
+    --muted:      #6b7a65;
+    --faint:      #f0ede6;
+    --accent:     #b8841e;
+    --accent-bg:  #faf3e3;
+    --accent-bdr: #e8cc8a;
+
+    --role-patient:    #2563eb;
+    --role-reception:  #7c3aed;
+    --role-junior:     #0284c7;
+    --role-senior:     #15803d;
+    --role-admin:      #b8841e;
+    --role-screen:     #475569;
+
+    --serif: Georgia, 'Times New Roman', serif;
+    --sans:  system-ui, -apple-system, sans-serif;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg:         #0f1a14;
+      --surface:    #192018;
+      --border:     #2a3628;
+      --text:       #e4ece2;
+      --muted:      #7a8c74;
+      --faint:      #182016;
+      --accent:     #d4a03c;
+      --accent-bg:  #241e0c;
+      --accent-bdr: #5a4412;
+      --role-patient:   #60a5fa;
+      --role-reception: #c084fc;
+      --role-junior:    #38bdf8;
+      --role-senior:    #4ade80;
+      --role-admin:     #d4a03c;
+      --role-screen:    #94a3b8;
+    }
+  }
+
+  :root[data-theme="light"] {
+    --bg:         #f6f5f1;
+    --surface:    #ffffff;
+    --border:     #e2dfd6;
+    --text:       #1a2e22;
+    --muted:      #6b7a65;
+    --faint:      #f0ede6;
+    --accent:     #b8841e;
+    --accent-bg:  #faf3e3;
+    --accent-bdr: #e8cc8a;
+    --role-patient:    #2563eb;
+    --role-reception:  #7c3aed;
+    --role-junior:     #0284c7;
+    --role-senior:     #15803d;
+    --role-admin:      #b8841e;
+    --role-screen:     #475569;
+  }
+
+  :root[data-theme="dark"] {
+    --bg:         #0f1a14;
+    --surface:    #192018;
+    --border:     #2a3628;
+    --text:       #e4ece2;
+    --muted:      #7a8c74;
+    --faint:      #182016;
+    --accent:     #d4a03c;
+    --accent-bg:  #241e0c;
+    --accent-bdr: #5a4412;
+    --role-patient:   #60a5fa;
+    --role-reception: #c084fc;
+    --role-junior:    #38bdf8;
+    --role-senior:    #4ade80;
+    --role-admin:     #d4a03c;
+    --role-screen:    #94a3b8;
+  }
+
+  /* ── Reset ── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── Layout ── */
+  .wrap {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 0 24px 64px;
+  }
+
+  /* ── Masthead ── */
+  .masthead {
+    padding: 40px 0 28px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 32px;
+  }
+
+  .masthead-eyebrow {
+    font-size: 11px;
+    font-family: var(--sans);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+
+  .masthead-title {
+    font-family: var(--serif);
+    font-size: 28px;
+    font-weight: normal;
+    line-height: 1.25;
+    text-wrap: balance;
+    color: var(--text);
+    margin-bottom: 8px;
+  }
+
+  .masthead-sub {
+    font-size: 14px;
+    color: var(--muted);
+    max-width: 520px;
+    line-height: 1.5;
+  }
+
+  /* ── Section headings ── */
+  .section-label {
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    font-weight: 600;
+    margin-bottom: 14px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* ── Quick reference table ── */
+  .ref-section {
+    margin-bottom: 44px;
+  }
+
+  .ref-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  .ref-table thead th {
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    font-weight: 600;
+    padding: 0 12px 8px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .ref-table thead th:first-child { padding-left: 0; }
+
+  .ref-table tbody tr {
+    border-bottom: 1px solid var(--border);
+  }
+
+  .ref-table tbody tr:last-child { border-bottom: none; }
+
+  .ref-table td {
+    padding: 10px 12px;
+    vertical-align: middle;
+  }
+
+  .ref-table td:first-child { padding-left: 0; }
+
+  .role-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+    font-size: 13px;
+  }
+
+  .role-swatch {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .url-cell {
+    font-family: 'Courier New', monospace;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .access-badge {
+    display: inline-block;
+    font-size: 10.5px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .badge-pin    { background: #f3e8ff; color: #6b21a8; }
+  .badge-login  { background: #dbeafe; color: #1e40af; }
+  .badge-open   { background: #dcfce7; color: #166534; }
+  .badge-admin  { background: #fef3c7; color: #92400e; }
+
+  :root[data-theme="dark"] .badge-pin   { background: #2d1b4e; color: #c084fc; }
+  :root[data-theme="dark"] .badge-login { background: #1e3a5f; color: #60a5fa; }
+  :root[data-theme="dark"] .badge-open  { background: #14432a; color: #4ade80; }
+  :root[data-theme="dark"] .badge-admin { background: #3d2800; color: #fbbf24; }
+
+  @media (prefers-color-scheme: dark) {
+    .badge-pin   { background: #2d1b4e; color: #c084fc; }
+    .badge-login { background: #1e3a5f; color: #60a5fa; }
+    .badge-open  { background: #14432a; color: #4ade80; }
+    .badge-admin { background: #3d2800; color: #fbbf24; }
+  }
+
+  /* ── Role cards ── */
+  .roles-section { margin-bottom: 44px; }
+
+  .role-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 12px;
+  }
+
+  .role-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 20px;
+    border-left: 4px solid var(--role-color);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .role-icon {
+    font-size: 22px;
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--faint);
+    flex-shrink: 0;
+  }
+
+  .role-header-text {}
+
+  .role-title {
+    font-family: var(--serif);
+    font-size: 17px;
+    font-weight: normal;
+    color: var(--text);
+    line-height: 1.2;
+  }
+
+  .role-access {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .role-body {
+    padding: 16px 20px 16px 24px;
+    border-left: 4px solid var(--role-color);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px 24px;
+  }
+
+  @media (max-width: 560px) {
+    .role-body { grid-template-columns: 1fr; }
+  }
+
+  .page-entry {}
+
+  .page-entry-url {
+    font-family: 'Courier New', monospace;
+    font-size: 11.5px;
+    color: var(--accent);
+    font-weight: 600;
+    margin-bottom: 3px;
+  }
+
+  .page-entry-name {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 3px;
+  }
+
+  .page-entry-desc {
+    font-size: 12.5px;
+    color: var(--muted);
+    line-height: 1.45;
+  }
+
+  .role-note {
+    grid-column: 1 / -1;
+    background: var(--faint);
+    border-radius: 6px;
+    padding: 9px 12px;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.5;
+    border-left: 3px solid var(--role-color);
+  }
+
+  .role-note strong { color: var(--text); }
+
+  /* ── Patient journey ── */
+  .journey-section { margin-bottom: 44px; }
+
+  .journey-steps {
+    display: flex;
+    align-items: flex-start;
+    gap: 0;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+
+  .journey-step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 110px;
+    flex: 1;
+  }
+
+  .step-connector {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    margin-top: 20px;
+  }
+
+  .step-dot {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 17px;
+    flex-shrink: 0;
+    border: 2px solid var(--border);
+    background: var(--surface);
+  }
+
+  .step-line {
+    flex: 1;
+    height: 2px;
+    background: var(--border);
+  }
+
+  .step-text {
+    text-align: center;
+    padding: 8px 6px 0;
+  }
+
+  .step-name {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.3;
+    margin-bottom: 2px;
+  }
+
+  .step-sub {
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.35;
+  }
+
+  /* ── Tips ── */
+  .tips-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  @media (max-width: 500px) {
+    .tips-grid { grid-template-columns: 1fr; }
+  }
+
+  .tip {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+  }
+
+  .tip-head {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .tip-body {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  /* ── Footer ── */
+  .doc-footer {
+    margin-top: 48px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11.5px;
+    color: var(--muted);
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .doc-footer strong { color: var(--text); }
+</style>
+
+<div class="wrap">
+
+  <!-- Masthead -->
+  <div class="masthead">
+    <div class="masthead-eyebrow">Staff Training Guide</div>
+    <h1 class="masthead-title">Center for Advanced Homeopathy<br>Queue System — How It Works</h1>
+    <p class="masthead-sub">This guide explains which pages each staff role uses and how the patient queue flows from arrival to completion.</p>
+  </div>
+
+  <!-- Quick reference -->
+  <div class="ref-section">
+    <div class="section-label">Quick Reference</div>
+    <table class="ref-table">
+      <thead>
+        <tr>
+          <th>Role</th>
+          <th>Page</th>
+          <th>URL</th>
+          <th>Access</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="role-tag"><span class="role-swatch" style="background:var(--role-patient)"></span>Patient</span></td>
+          <td>Waiting Room Display</td>
+          <td class="url-cell">/</td>
+          <td><span class="access-badge badge-open">No login</span></td>
+        </tr>
+        <tr>
+          <td><span class="role-tag"><span class="role-swatch" style="background:var(--role-screen)"></span>Clinic Screen</span></td>
+          <td>Display Board</td>
+          <td class="url-cell">/display/</td>
+          <td><span class="access-badge badge-open">No login</span></td>
+        </tr>
+        <tr>
+          <td><span class="role-tag"><span class="role-swatch" style="background:var(--role-reception)"></span>Receptionist</span></td>
+          <td>Issue Tokens</td>
+          <td class="url-cell">/token/</td>
+          <td><span class="access-badge badge-pin">PIN</span></td>
+        </tr>
+        <tr>
+          <td><span class="role-tag"><span class="role-swatch" style="background:var(--role-junior)"></span>Junior Doctor</span></td>
+          <td>Queue Control</td>
+          <td class="url-cell">/doctor/junior/</td>
+          <td><span class="access-badge badge-login">Login</span></td>
+        </tr>
+        <tr>
+          <td><span class="role-tag"><span class="role-swatch" style="background:var(--role-senior)"></span>Senior Doctor</span></td>
+          <td>Queue Control</td>
+          <td class="url-cell">/doctor/senior/</td>
+          <td><span class="access-badge badge-login">Login</span></td>
+        </tr>
+        <tr>
+          <td><span class="role-tag"><span class="role-swatch" style="background:var(--role-admin)"></span>Admin</span></td>
+          <td>Admin Panel</td>
+          <td class="url-cell">/reset/</td>
+          <td><span class="access-badge badge-admin">Admin login</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Role cards -->
+  <div class="roles-section">
+    <div class="section-label">Role-by-Role Guide</div>
+
+    <!-- Patient -->
+    <div class="role-card" style="--role-color: var(--role-patient)">
+      <div class="role-header">
+        <div class="role-icon">🧑‍⚕️</div>
+        <div class="role-header-text">
+          <div class="role-title">Patient</div>
+          <div class="role-access">No account needed — open on any phone or device</div>
+        </div>
+      </div>
+      <div class="role-body">
+        <div class="page-entry">
+          <div class="page-entry-url">/</div>
+          <div class="page-entry-name">Waiting Room Display</div>
+          <div class="page-entry-desc">Shows the token number currently being seen by the Junior Doctor and Senior Doctor. Updates live — no need to refresh.</div>
+        </div>
+        <div class="role-note" style="--role-color: var(--role-patient)">
+          Patients can open this page on their own phone while they wait. The display also shows today's active branch so they know they are in the right location.
+        </div>
+      </div>
+    </div>
+
+    <!-- Clinic screen -->
+    <div class="role-card" style="--role-color: var(--role-screen)">
+      <div class="role-header">
+        <div class="role-icon">🖥️</div>
+        <div class="role-header-text">
+          <div class="role-title">Clinic TV or Tablet</div>
+          <div class="role-access">No login — keep this open at all times during clinic hours</div>
+        </div>
+      </div>
+      <div class="role-body">
+        <div class="page-entry">
+          <div class="page-entry-url">/display/</div>
+          <div class="page-entry-name">Display Board</div>
+          <div class="page-entry-desc">Full-screen view showing token numbers and patient names for both doctors. Announces each new number aloud through the device speaker.</div>
+        </div>
+        <div class="role-note" style="--role-color: var(--role-screen)">
+          <strong>First-time setup:</strong> Open in Chrome or Safari and tap the <em>"Tap to enable sound"</em> button once. After that, announcements play automatically whenever a doctor calls the next patient. Do not close this tab.
+        </div>
+      </div>
+    </div>
+
+    <!-- Receptionist -->
+    <div class="role-card" style="--role-color: var(--role-reception)">
+      <div class="role-header">
+        <div class="role-icon">🗂️</div>
+        <div class="role-header-text">
+          <div class="role-title">Receptionist</div>
+          <div class="role-access">PIN protected — enter 4-digit PIN at /token/pin/ to unlock</div>
+        </div>
+      </div>
+      <div class="role-body">
+        <div class="page-entry">
+          <div class="page-entry-url">/token/pin/</div>
+          <div class="page-entry-name">PIN Entry</div>
+          <div class="page-entry-desc">Enter the 4-digit PIN to unlock the receptionist terminal. You only need to do this once per session.</div>
+        </div>
+        <div class="page-entry">
+          <div class="page-entry-url">/token/</div>
+          <div class="page-entry-name">Issue Tokens</div>
+          <div class="page-entry-desc">
+            Two ways to issue tokens:<br>
+            <strong>Bulk:</strong> Set today's total count in one go (e.g. enter 40 to pre-issue 40 tokens).<br>
+            <strong>One by one:</strong> Issue a single token per patient, optionally with their name.
+          </div>
+        </div>
+        <div class="role-note" style="--role-color: var(--role-reception)">
+          <strong>Names toggle:</strong> The switch at the top of the page turns patient names on or off for the whole day. When on, enter each patient's name as you issue their token — it will appear on the clinic display board when they are called.
+        </div>
+      </div>
+    </div>
+
+    <!-- Junior Doctor -->
+    <div class="role-card" style="--role-color: var(--role-junior)">
+      <div class="role-header">
+        <div class="role-icon">👨‍⚕️</div>
+        <div class="role-header-text">
+          <div class="role-title">Junior Doctor</div>
+          <div class="role-access">Login with username <strong>junior</strong> and your password</div>
+        </div>
+      </div>
+      <div class="role-body">
+        <div class="page-entry">
+          <div class="page-entry-url">/doctor/junior/</div>
+          <div class="page-entry-name">Queue Control</div>
+          <div class="page-entry-desc">Shows the token you are currently seeing and how many patients are waiting. Use the three buttons to manage the queue.</div>
+        </div>
+        <div class="page-entry">
+          <div class="page-entry-url">/change-password/</div>
+          <div class="page-entry-name">Change Password</div>
+          <div class="page-entry-desc">Update your own login password. Accessible from the navigation bar after logging in.</div>
+        </div>
+        <div class="role-note" style="--role-color: var(--role-junior)">
+          <strong>Next →</strong> calls the next patient. <strong>← Prev</strong> recalls the previous one (use if a patient returns or you made a mistake). <strong>Skip</strong> advances past a patient who did not appear. The Junior queue is independent from the Senior queue — both run at their own pace.
+        </div>
+      </div>
+    </div>
+
+    <!-- Senior Doctor -->
+    <div class="role-card" style="--role-color: var(--role-senior)">
+      <div class="role-header">
+        <div class="role-icon">👩‍⚕️</div>
+        <div class="role-header-text">
+          <div class="role-title">Senior Doctor</div>
+          <div class="role-access">Login with username <strong>senior</strong> and your password</div>
+        </div>
+      </div>
+      <div class="role-body">
+        <div class="page-entry">
+          <div class="page-entry-url">/doctor/senior/</div>
+          <div class="page-entry-name">Queue Control + Branch Setting</div>
+          <div class="page-entry-desc">Same Next / Prev / Skip controls as the Junior Doctor. Also shows a branch selector at the top — use this to set which clinic location is active today.</div>
+        </div>
+        <div class="page-entry">
+          <div class="page-entry-url">/change-password/</div>
+          <div class="page-entry-name">Change Password</div>
+          <div class="page-entry-desc">Update your own login password from the navigation bar.</div>
+        </div>
+        <div class="role-note" style="--role-color: var(--role-senior)">
+          <strong>Important:</strong> The Senior queue cannot advance past the Junior Doctor's current token — a patient must see the Junior Doctor first. Branches available: Gurgaon, Dwarka, Preet Vihar, Green Park. <strong>Changing the branch mid-day will reset all counters</strong> — a warning appears before this happens.
+        </div>
+      </div>
+    </div>
+
+    <!-- Admin -->
+    <div class="role-card" style="--role-color: var(--role-admin)">
+      <div class="role-header">
+        <div class="role-icon">🔧</div>
+        <div class="role-header-text">
+          <div class="role-title">Admin</div>
+          <div class="role-access">Login with username <strong>admin</strong> and the admin password</div>
+        </div>
+      </div>
+      <div class="role-body">
+        <div class="page-entry">
+          <div class="page-entry-url">/reset/</div>
+          <div class="page-entry-name">Admin Panel</div>
+          <div class="page-entry-desc">Reset all counters at the start of a new day. Set the active branch. Change doctor login passwords. Change the receptionist PIN.</div>
+        </div>
+        <div class="page-entry">
+          <div class="page-entry-url">/change-password/</div>
+          <div class="page-entry-name">Change Admin Password</div>
+          <div class="page-entry-desc">Update the admin password. Do this immediately after first setup.</div>
+        </div>
+        <div class="role-note" style="--role-color: var(--role-admin)">
+          <strong>Start of each clinic day:</strong> Log in as admin, go to /reset/, set the branch for the day, then click Reset if counters are not already at zero. The receptionist can then begin issuing tokens.
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Patient journey -->
+  <div class="journey-section">
+    <div class="section-label">Patient Journey</div>
+    <div class="journey-steps">
+
+      <div class="journey-step">
+        <div class="step-connector">
+          <div class="step-dot" style="border-color: var(--role-reception)">🗂️</div>
+          <div class="step-line"></div>
+        </div>
+        <div class="step-text">
+          <div class="step-name">Arrive</div>
+          <div class="step-sub">Collect token from receptionist</div>
+        </div>
+      </div>
+
+      <div class="journey-step">
+        <div class="step-connector">
+          <div class="step-dot" style="border-color: var(--role-screen)">🖥️</div>
+          <div class="step-line"></div>
+        </div>
+        <div class="step-text">
+          <div class="step-name">Wait</div>
+          <div class="step-sub">Watch display or check / on phone</div>
+        </div>
+      </div>
+
+      <div class="journey-step">
+        <div class="step-connector">
+          <div class="step-dot" style="border-color: var(--role-junior)">👨‍⚕️</div>
+          <div class="step-line"></div>
+        </div>
+        <div class="step-text">
+          <div class="step-name">Junior Doctor</div>
+          <div class="step-sub">Token called on /doctor/junior/</div>
+        </div>
+      </div>
+
+      <div class="journey-step">
+        <div class="step-connector">
+          <div class="step-dot" style="border-color: var(--role-screen)">🖥️</div>
+          <div class="step-line"></div>
+        </div>
+        <div class="step-text">
+          <div class="step-name">Wait Again</div>
+          <div class="step-sub">Watch for senior doctor queue</div>
+        </div>
+      </div>
+
+      <div class="journey-step">
+        <div class="step-connector">
+          <div class="step-dot" style="border-color: var(--role-senior)">👩‍⚕️</div>
+          <div class="step-line" style="background: transparent"></div>
+        </div>
+        <div class="step-text">
+          <div class="step-name">Senior Doctor</div>
+          <div class="step-sub">Token called on /doctor/senior/</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Tips -->
+  <div>
+    <div class="section-label">First Day Setup Checklist</div>
+    <div class="tips-grid">
+      <div class="tip">
+        <div class="tip-head">🔑 Change all passwords</div>
+        <div class="tip-body">Log in as admin and go to /reset/ to change the Junior Doctor and Senior Doctor passwords. Change the admin password at /change-password/. Update the receptionist PIN.</div>
+      </div>
+      <div class="tip">
+        <div class="tip-head">🖥️ Set up the clinic display</div>
+        <div class="tip-body">Open /display/ on the clinic tablet or TV in full-screen mode. Tap "Enable sound" once. Leave this tab open — it never needs to be touched again during the day.</div>
+      </div>
+      <div class="tip">
+        <div class="tip-head">📍 Set today's branch</div>
+        <div class="tip-body">The Senior Doctor or Admin must select the active branch (Gurgaon, Dwarka, Preet Vihar, or Green Park) each morning. This appears on all patient-facing screens.</div>
+      </div>
+      <div class="tip">
+        <div class="tip-head">🔄 Reset at start of each day</div>
+        <div class="tip-body">Log in as admin and click "Reset All Counters" at /reset/ each morning before the clinic opens. This clears the previous day's queue data.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="doc-footer">
+    <span><strong>Center for Advanced Homeopathy</strong> — Internal Use Only</span>
+    <span>Queue System v1</span>
+  </div>
+
+</div>
