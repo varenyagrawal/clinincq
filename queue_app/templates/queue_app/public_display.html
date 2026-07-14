@@ -116,7 +116,7 @@
   <div class="clinic-header">
     <h1>{% now "l, j F Y" %}</h1>
     <div class="branch-badge {% if not state.branch %}unset{% endif %}" id="branch-badge">
-      Active Center: {% if state.branch %}{{ state.branch }}{% else %}Branch not set{% endif %}
+      {% if state.branch %}Current active center: {{ state.branch }}{% else %}Branch not set{% endif %}
     </div>
   </div>
 
@@ -172,7 +172,7 @@
 
     const badge = document.getElementById("branch-badge");
     if (d.branch) {
-      badge.textContent = d.branch;
+      badge.textContent = "Current active center: " + d.branch;
       badge.classList.remove("unset");
     } else {
       badge.textContent = "Branch not set";
