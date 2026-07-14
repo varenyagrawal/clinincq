@@ -1,0 +1,152 @@
+{% extends "queue_app/base.html" %}
+
+{% block title %}Issue Token — Receptionist{% endblock %}
+
+{% block extra_head %}
+<style>
+  .issue-card {
+    text-align: center;
+    padding: 2.5rem 2rem;
+  }
+
+  .issued-token {
+    background: #0f2236;
+    border: 2px solid var(--accent);
+    border-radius: var(--radius);
+    padding: 2rem;
+    margin: 1.5rem 0;
+    animation: pop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+
+  @keyframes pop {
+    0%   { transform: scale(0.8); opacity: 0; }
+    100% { transform: scale(1);   opacity: 1; }
+  }
+
+  .issued-token .token-label {
+    font-size: 0.85rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    margin-bottom: 0.5rem;
+  }
+
+  .issued-token .token-num {
+    font-size: 5rem;
+    font-weight: 900;
+    color: var(--accent);
+    line-height: 1;
+  }
+
+  .issued-token .token-name {
+    font-size: 1.3rem;
+    font-weight: 600;
+    color: var(--text);
+    margin-top: 0.4rem;
+  }
+
+  .issued-token .token-hint {
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-top: 0.75rem;
+  }
+
+  .stats-row {
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+    margin: 1.5rem 0;
+    flex-wrap: wrap;
+  }
+
+  .stat {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.75rem 1.5rem;
+    text-align: center;
+    min-width: 130px;
+  }
+
+  .stat .s-label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+  .stat .s-value { font-size: 1.6rem; font-weight: 700; margin-top: 0.2rem; }
+
+  .btn-issue {
+    padding: 1.1rem 3rem;
+    font-size: 1.2rem;
+    background: var(--green);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius);
+    cursor: pointer;
+    font-weight: 700;
+    transition: background 0.15s, transform 0.1s;
+    margin-top: 0.5rem;
+  }
+
+  .btn-issue:hover { background: #16a34a; }
+  .btn-issue:active { transform: scale(0.97); }
+
+  .logout-link {
+    display: block;
+    text-align: center;
+    margin-top: 1.5rem;
+    font-size: 0.85rem;
+    color: var(--muted);
+    text-decoration: none;
+  }
+  .logout-link:hover { color: var(--text); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="card issue-card">
+    <h1>Receptionist</h1>
+    <p style="color:var(--muted); margin-bottom:1.5rem; font-size:0.95rem;">
+      Press the button to issue the next token to an arriving patient.
+    </p>
+
+    {% if token_number %}
+    <div class="issued-token">
+      <div class="token-label">Token Issued</div>
+      <div class="token-num">{{ token_number }}</div>
+      <div class="token-name">{{ token_name }}</div>
+      <div class="token-hint">Please give this slip to the patient.</div>
+    </div>
+    {% endif %}
+
+    <div class="stats-row">
+      <div class="stat">
+        <div class="s-label">Total Issued</div>
+        <div class="s-value" style="color:var(--text)">{{ state.total_issued }}</div>
+      </div>
+      <div class="stat">
+        <div class="s-label">Junior Serving</div>
+        <div class="s-value" style="color:#4f8ef7">
+          {% if state.junior_current %}{{ state.junior_current }}{% else %}—{% endif %}
+        </div>
+      </div>
+      <div class="stat">
+        <div class="s-label">Senior Serving</div>
+        <div class="s-value" style="color:#22c55e">
+          {% if state.senior_current %}{{ state.senior_current }}{% else %}—{% endif %}
+        </div>
+      </div>
+    </div>
+
+    {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+
+    <form method="post">
+      {% csrf_token %}
+      <label for="patient_name" style="text-align:left; display:block; margin-bottom:0.35rem; color:var(--muted); font-size:0.85rem;">Patient Name</label>
+      <input type="text" id="patient_name" name="patient_name"
+             placeholder="Enter patient name" autofocus autocomplete="off"
+             style="margin-bottom:1rem;">
+      <button type="submit" class="btn-issue">Issue Next Token</button>
+    </form>
+
+    <a href="{% url 'receptionist_logout' %}" class="logout-link">Lock receptionist terminal</a>
+  </div>
+</div>
+{% endblock %}

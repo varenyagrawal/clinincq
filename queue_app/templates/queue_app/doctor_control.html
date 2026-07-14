@@ -1,0 +1,151 @@
+{% extends "queue_app/base.html" %}
+
+{% block title %}{{ role_label }} Doctor — Control{% endblock %}
+
+{% block extra_head %}
+<style>
+  .control-card {
+    text-align: center;
+    padding: 2.5rem 2rem;
+  }
+
+  .role-badge {
+    display: inline-block;
+    padding: 0.3rem 0.9rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 1.5rem;
+  }
+
+  .role-junior { background: #1a2a4a; color: #4f8ef7; border: 1px solid #2a4080; }
+  .role-senior { background: #0f2e1a; color: #22c55e; border: 1px solid #1a5a30; }
+
+  .now-serving-label {
+    font-size: 0.85rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 0.25rem;
+  }
+
+  .current-number {
+    font-size: 7rem;
+    font-weight: 900;
+    line-height: 1;
+    margin: 0 0 0.5rem;
+  }
+
+  .role-junior .current-number { color: #4f8ef7; }
+  .role-senior .current-number { color: #22c55e; }
+  .zero-state .current-number { color: var(--muted) !important; }
+
+  .waiting-info {
+    font-size: 0.95rem;
+    color: var(--muted);
+    margin-bottom: 2.5rem;
+  }
+
+  .waiting-info strong { color: var(--text); }
+
+  .btn-row {
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .btn-control {
+    padding: 1rem 2rem;
+    font-size: 1.1rem;
+    border-radius: var(--radius);
+    border: none;
+    cursor: pointer;
+    font-weight: 700;
+    min-width: 110px;
+    transition: background 0.15s, transform 0.1s;
+  }
+
+  .btn-control:active { transform: scale(0.96); }
+
+  .btn-prev { background: #2e3245; color: var(--text); }
+  .btn-prev:hover { background: #3a3f57; }
+
+  .btn-next { background: var(--accent); color: #fff; font-size: 1.3rem; min-width: 140px; }
+  .btn-next:hover { background: var(--accent-hover); }
+
+  .btn-skip { background: #3f2200; color: var(--orange); border: 1px solid #7c3d0a; }
+  .btn-skip:hover { background: #5a3200; }
+
+  .status-bar {
+    margin-top: 2rem;
+    padding: 0.75rem 1rem;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-size: 0.85rem;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+  }
+
+  @media (max-width: 480px) {
+    .current-number { font-size: 5rem; }
+    .btn-control { min-width: 90px; padding: 0.9rem 1.2rem; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="card control-card {% if current == 0 %}zero-state{% endif %}" id="main-card">
+    <span class="role-badge role-{{ role }}">{{ role_label }} Doctor</span>
+
+    <div class="now-serving-label">Now Serving</div>
+    <div class="current-number" id="current-num">
+      {% if current %}{{ current }}{% else %}—{% endif %}
+    </div>
+
+    <div class="waiting-info">
+      <strong id="waiting-count">{{ waiting }}</strong>
+      patient{{ waiting|pluralize }} waiting
+    </div>
+
+    <div class="btn-row">
+      <form method="post" style="display:inline">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="prev">
+        <button type="submit" class="btn-control btn-prev"
+          {% if current == 0 %}disabled style="opacity:0.4;cursor:not-allowed"{% endif %}>
+          ← Prev
+        </button>
+      </form>
+
+      <form method="post" style="display:inline">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="skip">
+        <button type="submit" class="btn-control btn-skip"
+          {% if waiting == 0 %}disabled style="opacity:0.4;cursor:not-allowed"{% endif %}>
+          Skip
+        </button>
+      </form>
+
+      <form method="post" style="display:inline">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="next">
+        <button type="submit" class="btn-control btn-next"
+          {% if waiting == 0 %}disabled style="opacity:0.4;cursor:not-allowed"{% endif %}>
+          Next →
+        </button>
+      </form>
+    </div>
+
+    <div class="status-bar">
+      <span>Issued today: <strong>{{ state.total_issued }}</strong></span>
+      <span>J: <strong>{{ state.junior_current }}</strong> &nbsp; S: <strong>{{ state.senior_current }}</strong></span>
+    </div>
+  </div>
+</div>
+{% endblock %}

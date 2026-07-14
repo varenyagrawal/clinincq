@@ -1,0 +1,50 @@
+{% extends "queue_app/base.html" %}
+
+{% block title %}Receptionist — PIN{% endblock %}
+
+{% block extra_head %}
+<style>
+  .pin-card {
+    max-width: 380px;
+    margin: 4rem auto;
+    padding: 2.5rem 2rem;
+    text-align: center;
+  }
+
+  .pin-icon {
+    font-size: 2.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .pin-input {
+    text-align: center;
+    font-size: 2rem;
+    letter-spacing: 0.4em;
+    padding: 0.75rem;
+    margin-bottom: 1.25rem;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="card pin-card">
+    <div class="pin-icon">🔒</div>
+    <h1 style="margin-bottom:0.4rem;">Receptionist</h1>
+    <p style="color:var(--muted); font-size:0.9rem; margin-bottom:1.5rem;">Enter your PIN to continue.</p>
+
+    {% if error %}
+    <div class="alert alert-error">{{ error }}</div>
+    {% endif %}
+
+    <form method="post">
+      {% csrf_token %}
+      <label for="pin">PIN</label>
+      <input type="password" id="pin" name="pin" class="pin-input"
+             inputmode="numeric" pattern="[0-9]*" maxlength="8"
+             autofocus autocomplete="off" placeholder="••••">
+      <button type="submit" class="btn btn-primary" style="width:100%">Unlock</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

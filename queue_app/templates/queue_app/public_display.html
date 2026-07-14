@@ -1,0 +1,150 @@
+{% extends "queue_app/base.html" %}
+
+{% block title %}Waiting Room Display{% endblock %}
+
+{% block extra_head %}
+<style>
+  .queue-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    margin: 2rem 0;
+  }
+
+  .queue-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 2rem 1.5rem;
+    text-align: center;
+  }
+
+  .queue-card .label {
+    font-size: 0.85rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 0.5rem;
+  }
+
+  .queue-card .doctor-name {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin-bottom: 1.5rem;
+  }
+
+  .queue-card .serving-label {
+    font-size: 0.8rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  .queue-card .number {
+    font-size: 5rem;
+    font-weight: 800;
+    line-height: 1;
+    margin: 0.25rem 0;
+  }
+
+  .junior .number { color: var(--accent); }
+  .senior .number { color: var(--green); }
+
+  .queue-card.zero .number { color: var(--muted); }
+
+  .issued-bar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem 1.5rem;
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+
+  .issued-bar span {
+    color: var(--text);
+    font-weight: 700;
+    font-size: 1.1rem;
+  }
+
+  .pulse {
+    animation: pulse 0.6s ease-out;
+  }
+
+  @keyframes pulse {
+    0%   { transform: scale(1.25); opacity: 0.6; }
+    100% { transform: scale(1);    opacity: 1; }
+  }
+
+  @media (max-width: 480px) {
+    .queue-grid { grid-template-columns: 1fr; }
+    .queue-card .number { font-size: 4rem; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div style="text-align:center; padding: 1.5rem 0 0.5rem;">
+    <h1 style="font-size:1.3rem; color:var(--muted); font-weight:500;">Now Serving</h1>
+  </div>
+
+  <div class="queue-grid">
+    <div class="queue-card junior {% if state.junior_current == 0 %}zero{% endif %}" id="junior-card">
+      <div class="label">Queue</div>
+      <div class="doctor-name">Junior Doctor</div>
+      <div class="serving-label">Token</div>
+      <div class="number" id="junior-num">
+        {% if state.junior_current %}{{ state.junior_current }}{% else %}—{% endif %}
+      </div>
+    </div>
+
+    <div class="queue-card senior {% if state.senior_current == 0 %}zero{% endif %}" id="senior-card">
+      <div class="label">Queue</div>
+      <div class="doctor-name">Senior Doctor</div>
+      <div class="serving-label">Token</div>
+      <div class="number" id="senior-num">
+        {% if state.senior_current %}{{ state.senior_current }}{% else %}—{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="issued-bar">
+    Tokens issued today: <span id="issued-num">{{ state.total_issued }}</span>
+  </div>
+
+  <p style="text-align:center; color:var(--muted); font-size:0.8rem; margin-top:1.5rem;">
+    This page updates automatically.
+  </p>
+</div>
+
+<script>
+  const src = new EventSource("/events/");
+
+  src.onmessage = function(e) {
+    const d = JSON.parse(e.data);
+
+    const jNum = document.getElementById("junior-num");
+    const sNum = document.getElementById("senior-num");
+    const issued = document.getElementById("issued-num");
+    const jCard = document.getElementById("junior-card");
+    const sCard = document.getElementById("senior-card");
+
+    function update(el, card, val) {
+      const display = val > 0 ? val : "—";
+      if (el.textContent.trim() !== String(display)) {
+        el.textContent = display;
+        el.classList.remove("pulse");
+        void el.offsetWidth;
+        el.classList.add("pulse");
+        card.classList.toggle("zero", val === 0);
+      }
+    }
+
+    update(jNum, jCard, d.junior);
+    update(sNum, sCard, d.senior);
+    issued.textContent = d.issued;
+  };
+</script>
+{% endblock %}

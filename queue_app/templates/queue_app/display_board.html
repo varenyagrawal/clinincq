@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clinic Queue — Display Board</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #000;
+      color: #fff;
+      font-family: system-ui, -apple-system, sans-serif;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    header {
+      text-align: center;
+      padding: 1.2rem 1rem 1rem;
+      border-bottom: 2px solid #1e2435;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1.5rem;
+    }
+
+    header h1 {
+      font-size: 1.8rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      color: #e2e8f0;
+    }
+
+    #sound-btn {
+      padding: 0.4rem 1rem;
+      background: #1e2435;
+      border: 1px solid #2e3a55;
+      border-radius: 8px;
+      color: #64748b;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    #sound-btn.active {
+      background: #0f2e1a;
+      border-color: #22c55e;
+      color: #22c55e;
+    }
+
+    .boards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      flex: 1;
+    }
+
+    .board {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      border-right: 2px solid #1e2435;
+    }
+
+    .board:last-child { border-right: none; }
+
+    .board-label {
+      font-size: 1.4rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      margin-bottom: 0.3rem;
+    }
+
+    .board-sub {
+      font-size: 0.9rem;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 1.5rem;
+    }
+
+    .token-number {
+      font-size: 10rem;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .patient-name {
+      font-size: 2rem;
+      font-weight: 600;
+      margin-top: 0.75rem;
+      min-height: 2.5rem;
+      text-align: center;
+      letter-spacing: 0.02em;
+    }
+
+    .junior-board .board-label  { color: #4f8ef7; }
+    .junior-board .token-number { color: #4f8ef7; }
+    .junior-board .patient-name { color: #93c5fd; }
+
+    .senior-board .board-label  { color: #22c55e; }
+    .senior-board .token-number { color: #22c55e; }
+    .senior-board .patient-name { color: #86efac; }
+
+    .zero .token-number { color: #2e3245 !important; }
+    .zero .patient-name { color: #2e3245 !important; }
+
+    footer {
+      text-align: center;
+      padding: 0.65rem;
+      border-top: 2px solid #1e2435;
+      font-size: 0.95rem;
+      color: #64748b;
+    }
+
+    footer span { color: #e2e8f0; font-weight: 700; }
+
+    .flash {
+      animation: flash 0.7s ease-out;
+    }
+
+    @keyframes flash {
+      0%   { opacity: 0.3; transform: scale(1.1); }
+      100% { opacity: 1;   transform: scale(1); }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Clinic Queue</h1>
+  <button id="sound-btn" onclick="activateSound()">🔇 Tap to enable sound</button>
+</header>
+
+<div class="boards">
+  <div class="board junior-board {% if state.junior_current == 0 %}zero{% endif %}" id="junior-board">
+    <div class="board-label">Junior Doctor</div>
+    <div class="board-sub">Now Serving</div>
+    <div class="token-number" id="j-num">
+      {% if state.junior_current %}{{ state.junior_current }}{% else %}—{% endif %}
+    </div>
+    <div class="patient-name" id="j-name"></div>
+  </div>
+
+  <div class="board senior-board {% if state.senior_current == 0 %}zero{% endif %}" id="senior-board">
+    <div class="board-label">Senior Doctor</div>
+    <div class="board-sub">Now Serving</div>
+    <div class="token-number" id="s-num">
+      {% if state.senior_current %}{{ state.senior_current }}{% else %}—{% endif %}
+    </div>
+    <div class="patient-name" id="s-name"></div>
+  </div>
+</div>
+
+<footer>
+  Tokens issued today: <span id="issued">{{ state.total_issued }}</span>
+</footer>
+
+<script>
+  let soundEnabled = false;
+
+  function activateSound() {
+    // A silent utterance to unlock the audio context on first user gesture
+    const u = new SpeechSynthesisUtterance('');
+    window.speechSynthesis.speak(u);
+    soundEnabled = true;
+    const btn = document.getElementById('sound-btn');
+    btn.textContent = '🔊 Sound on';
+    btn.classList.add('active');
+  }
+
+  function speak(text) {
+    if (!soundEnabled || !window.speechSynthesis) return;
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = 0.9;
+    u.pitch = 1;
+    window.speechSynthesis.speak(u);
+  }
+
+  function fetchNames() {
+    return fetch('/api/serving-names/')
+      .then(r => r.json())
+      .catch(() => ({ junior_name: '', senior_name: '' }));
+  }
+
+  function update(elId, boardId, nameElId, val, name) {
+    const el = document.getElementById(elId);
+    const board = document.getElementById(boardId);
+    const nameEl = document.getElementById(nameElId);
+    const display = val > 0 ? val : '—';
+    const changed = el.textContent.trim() !== String(display);
+
+    el.textContent = display;
+    nameEl.textContent = (val > 0 && name) ? name : '';
+    board.classList.toggle('zero', val === 0);
+
+    if (changed && val > 0) {
+      el.classList.remove('flash');
+      void el.offsetWidth;
+      el.classList.add('flash');
+    }
+    return changed && val > 0;
+  }
+
+  const src = new EventSource('/events/');
+
+  src.onmessage = function(e) {
+    const d = JSON.parse(e.data);
+
+    fetchNames().then(names => {
+      const jChanged = update('j-num', 'junior-board', 'j-name', d.junior, names.junior_name);
+      const sChanged = update('s-num', 'senior-board', 's-name', d.senior, names.senior_name);
+      document.getElementById('issued').textContent = d.issued;
+
+      // Speak announcements for whichever number changed
+      if (jChanged) {
+        const who = names.junior_name ? names.junior_name + ', ' : '';
+        speak(`${who}Token number ${d.junior}, please proceed to the Junior Doctor.`);
+      }
+      // Delay senior announcement slightly so they don't overlap
+      if (sChanged) {
+        setTimeout(() => {
+          const who = names.senior_name ? names.senior_name + ', ' : '';
+          speak(`${who}Token number ${d.senior}, please proceed to the Senior Doctor.`);
+        }, jChanged ? 3500 : 0);
+      }
+    });
+  };
+
+  // Load names on initial page load
+  fetchNames().then(names => {
+    const jNum = {{ state.junior_current }};
+    const sNum = {{ state.senior_current }};
+    if (jNum > 0) document.getElementById('j-name').textContent = names.junior_name || '';
+    if (sNum > 0) document.getElementById('s-name').textContent = names.senior_name || '';
+  });
+</script>
+</body>
+</html>
