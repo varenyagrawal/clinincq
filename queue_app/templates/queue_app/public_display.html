@@ -114,9 +114,9 @@
 {% block content %}
 <div class="container">
   <div class="clinic-header">
-    <h1>Center for Advanced Homeopathy</h1>
+    <h1>{% now "l, j F Y" %}</h1>
     <div class="branch-badge {% if not state.branch %}unset{% endif %}" id="branch-badge">
-      {% if state.branch %}{{ state.branch }}{% else %}Branch not set{% endif %}
+      Active Center: {% if state.branch %}{{ state.branch }}{% else %}Branch not set{% endif %}
     </div>
   </div>
 
