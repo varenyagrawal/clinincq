@@ -1,13 +1,67 @@
 {% extends "queue_app/base.html" %}
 
-{% block title %}{{ role_label }} Doctor — Control{% endblock %}
+{% block title %}{{ role_label }} Doctor — Center for Advanced Homeopathy{% endblock %}
 
 {% block extra_head %}
 <style>
-  .control-card {
-    text-align: center;
-    padding: 2.5rem 2rem;
+  .branch-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    margin-bottom: 1.25rem;
+    flex-wrap: wrap;
   }
+
+  .branch-label { font-size: 0.8rem; color: var(--muted); }
+
+  .branch-pill {
+    display: inline-block;
+    padding: 0.25rem 0.85rem;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    background: #1a2a4a;
+    color: var(--accent);
+    border: 1px solid #2a4080;
+  }
+
+  .branch-pill.unset { background: #1e2030; color: var(--muted); border-color: var(--border); }
+
+  .branch-selector {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 0.5rem;
+  }
+
+  .branch-selector select {
+    padding: 0.4rem 0.75rem;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-size: 0.9rem;
+    margin-bottom: 0;
+    width: auto;
+  }
+
+  .btn-branch {
+    padding: 0.4rem 1rem;
+    background: #1a2a4a;
+    color: var(--accent);
+    border: 1px solid #2a4080;
+    border-radius: var(--radius);
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .btn-branch:hover { background: #213660; }
+
+  .control-card { text-align: center; padding: 2rem 2rem 2.5rem; }
 
   .role-badge {
     display: inline-block;
@@ -40,14 +94,9 @@
 
   .role-junior .current-number { color: #4f8ef7; }
   .role-senior .current-number { color: #22c55e; }
-  .zero-state .current-number { color: var(--muted) !important; }
+  .zero-state .current-number  { color: var(--muted) !important; }
 
-  .waiting-info {
-    font-size: 0.95rem;
-    color: var(--muted);
-    margin-bottom: 2.5rem;
-  }
-
+  .waiting-info { font-size: 0.95rem; color: var(--muted); margin-bottom: 2rem; }
   .waiting-info strong { color: var(--text); }
 
   .btn-row {
@@ -69,18 +118,15 @@
   }
 
   .btn-control:active { transform: scale(0.96); }
-
   .btn-prev { background: #2e3245; color: var(--text); }
   .btn-prev:hover { background: #3a3f57; }
-
   .btn-next { background: var(--accent); color: #fff; font-size: 1.3rem; min-width: 140px; }
   .btn-next:hover { background: var(--accent-hover); }
-
   .btn-skip { background: #3f2200; color: var(--orange); border: 1px solid #7c3d0a; }
   .btn-skip:hover { background: #5a3200; }
 
   .status-bar {
-    margin-top: 2rem;
+    margin-top: 1.75rem;
     padding: 0.75rem 1rem;
     background: var(--bg);
     border: 1px solid var(--border);
@@ -100,17 +146,42 @@
 
 {% block content %}
 <div class="container">
-  <div class="card control-card {% if current == 0 %}zero-state{% endif %}" id="main-card">
+  <div class="card control-card {% if current == 0 %}zero-state{% endif %}">
+
+    <!-- Branch display (all roles) + selector (senior only) -->
+    <div class="branch-bar">
+      <span class="branch-label">Branch:</span>
+      <span class="branch-pill {% if not state.branch %}unset{% endif %}" id="branch-pill">
+        {% if state.branch %}{{ state.branch }}{% else %}Not set{% endif %}
+      </span>
+    </div>
+
+    {% if can_set_branch %}
+    <form method="post" class="branch-selector"
+          onsubmit="return confirmBranchChange(this)">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="set_branch">
+      <select name="branch">
+        <option value="">— Select branch —</option>
+        {% for val, label in branch_choices %}
+          <option value="{{ val }}" {% if val == state.branch %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn-branch">Set Branch</button>
+    </form>
+    {% endif %}
+
+    <hr style="border-color:var(--border); margin: 1.25rem 0;">
+
     <span class="role-badge role-{{ role }}">{{ role_label }} Doctor</span>
 
     <div class="now-serving-label">Now Serving</div>
-    <div class="current-number" id="current-num">
+    <div class="current-number">
       {% if current %}{{ current }}{% else %}—{% endif %}
     </div>
 
     <div class="waiting-info">
-      <strong id="waiting-count">{{ waiting }}</strong>
-      patient{{ waiting|pluralize }} waiting
+      <strong>{{ waiting }}</strong> patient{{ waiting|pluralize }} waiting
     </div>
 
     <div class="btn-row">
@@ -144,8 +215,24 @@
 
     <div class="status-bar">
       <span>Issued today: <strong>{{ state.total_issued }}</strong></span>
-      <span>J: <strong>{{ state.junior_current }}</strong> &nbsp; S: <strong>{{ state.senior_current }}</strong></span>
+      <span>J: <strong>{{ state.junior_current }}</strong> &nbsp;|&nbsp; S: <strong>{{ state.senior_current }}</strong></span>
     </div>
   </div>
 </div>
+
+<script>
+  function confirmBranchChange(form) {
+    const selected = form.querySelector('select[name="branch"]').value;
+    const current  = "{{ state.branch }}";
+    const issued   = {{ state.total_issued }};
+    if (!selected) { alert("Please select a branch."); return false; }
+    if (selected === current) return false;
+    if (issued > 0) {
+      return confirm(
+        "⚠️ Changing the branch will reset ALL today's data — counters and patient tokens will be cleared.\n\nAre you sure you want to switch to " + selected + "?"
+      );
+    }
+    return true;
+  }
+</script>
 {% endblock %}

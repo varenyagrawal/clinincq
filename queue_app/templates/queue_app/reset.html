@@ -1,17 +1,17 @@
 {% extends "queue_app/base.html" %}
 
-{% block title %}Admin — Reset Day{% endblock %}
+{% block title %}Admin — Center for Advanced Homeopathy{% endblock %}
 
 {% block extra_head %}
 <style>
   .section { margin-bottom: 2rem; }
-  .section h2 { margin-bottom: 1rem; font-size: 1rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+  .section h2 { margin-bottom: 1rem; font-size: 0.85rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
 
   .danger-box {
     background: #2a0a0a;
     border: 1px solid var(--red);
     border-radius: var(--radius);
-    padding: 1.5rem;
+    padding: 1.25rem;
     margin-bottom: 1rem;
   }
 
@@ -25,24 +25,67 @@
 
   .inline-row { display: flex; gap: 0.75rem; align-items: flex-end; flex-wrap: wrap; }
   .inline-row .field { flex: 1; min-width: 120px; }
-  .inline-row input { margin-bottom: 0; }
+  .inline-row input, .inline-row select { margin-bottom: 0; }
+
+  .branch-current {
+    display: inline-block;
+    padding: 0.25rem 0.85rem;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    background: #1a2a4a;
+    color: var(--accent);
+    border: 1px solid #2a4080;
+    margin-left: 0.5rem;
+  }
+
+  .branch-current.unset { background: #1e2030; color: var(--muted); border-color: var(--border); }
 </style>
 {% endblock %}
 
 {% block content %}
 <div class="container" style="max-width:640px;">
-  <h1 style="margin-bottom: 0.25rem;">Admin Panel</h1>
-  <p style="color:var(--muted); font-size:0.9rem; margin-bottom:2rem;">Manage clinic queue settings and daily reset.</p>
+  <h1 style="margin-bottom:0.25rem;">Admin Panel</h1>
+  <p style="color:var(--muted); font-size:0.9rem; margin-bottom:2rem;">Center for Advanced Homeopathy — Queue Management</p>
 
   {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
   {% if success %}<div class="alert alert-success">{{ success }}</div>{% endif %}
+
+  <!-- Branch -->
+  <div class="section">
+    <h2>Active Branch</h2>
+    <p style="font-size:0.9rem; color:var(--muted); margin-bottom:1rem;">
+      Today's branch:
+      <span class="branch-current {% if not state.branch %}unset{% endif %}">
+        {% if state.branch %}{{ state.branch }}{% else %}Not set{% endif %}
+      </span>
+    </p>
+    <form method="post" onsubmit="return confirmBranchChange(this)">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="set_branch">
+      <div class="inline-row">
+        <div class="field">
+          <label>Select Branch</label>
+          <select name="branch">
+            <option value="">— Select —</option>
+            {% for val, label in branch_choices %}
+              <option value="{{ val }}" {% if val == state.branch %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div><button type="submit" class="btn btn-primary">Set Branch</button></div>
+      </div>
+    </form>
+  </div>
+
+  <hr class="divider">
 
   <!-- Reset Day -->
   <div class="section">
     <h2>Reset Day</h2>
     <div class="danger-box">
-      <p style="color:#fca5a5; margin-bottom:1rem; font-size:0.95rem;">
-        This will set all counters back to zero. Do this at the start of each new clinic day.
+      <p style="color:#fca5a5; margin-bottom:1rem; font-size:0.9rem;">
+        Resets all counters and clears all patient tokens for today. Do this at the start of each new clinic day.
       </p>
       <form method="post" onsubmit="return confirm('Reset all counters to 0? This cannot be undone.')">
         {% csrf_token %}
@@ -72,9 +115,7 @@
           <label>New Password</label>
           <input type="password" name="new_password" placeholder="Min 4 characters">
         </div>
-        <div>
-          <button type="submit" class="btn btn-primary">Update</button>
-        </div>
+        <div><button type="submit" class="btn btn-primary">Update</button></div>
       </div>
     </form>
   </div>
@@ -86,7 +127,6 @@
     <h2>Change Receptionist PIN</h2>
     <p style="color:var(--muted); font-size:0.85rem; margin-bottom:1rem;">
       Current PIN: <strong style="color:var(--text)">{{ current_pin }}</strong>
-      &nbsp;(visible only to admin)
     </p>
     <form method="post">
       {% csrf_token %}
@@ -96,14 +136,12 @@
           <label>New PIN (digits only, min 4)</label>
           <input type="text" name="new_pin" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="e.g. 5678">
         </div>
-        <div>
-          <button type="submit" class="btn btn-primary">Update PIN</button>
-        </div>
+        <div><button type="submit" class="btn btn-primary">Update PIN</button></div>
       </div>
+      <p style="color:var(--muted); font-size:0.78rem; margin-top:0.5rem;">
+        Update RECEPTIONIST_PIN in your .env file to make this permanent across restarts.
+      </p>
     </form>
-    <p style="color:var(--muted); font-size:0.8rem; margin-top:0.5rem;">
-      Note: PIN resets to the default on server restart unless you update it in settings.py.
-    </p>
   </div>
 
   <hr class="divider">
@@ -113,9 +151,7 @@
     <h2>Recent Resets</h2>
     {% if logs %}
     <table class="log-table">
-      <thead>
-        <tr><th>Time</th><th>Reset By</th></tr>
-      </thead>
+      <thead><tr><th>Time</th><th>Action by</th></tr></thead>
       <tbody>
         {% for log in logs %}
         <tr>
@@ -130,4 +166,20 @@
     {% endif %}
   </div>
 </div>
+
+<script>
+  function confirmBranchChange(form) {
+    const selected = form.querySelector('select[name="branch"]').value;
+    const current  = "{{ state.branch }}";
+    const issued   = {{ state.total_issued }};
+    if (!selected) { alert("Please select a branch."); return false; }
+    if (selected === current) return false;
+    if (issued > 0) {
+      return confirm(
+        "⚠️ Changing the branch will reset ALL today's data — all counters and patient tokens will be cleared.\n\nSwitch to " + selected + "?"
+      );
+    }
+    return true;
+  }
+</script>
 {% endblock %}

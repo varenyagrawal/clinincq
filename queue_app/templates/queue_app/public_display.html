@@ -1,14 +1,46 @@
 {% extends "queue_app/base.html" %}
 
-{% block title %}Waiting Room Display{% endblock %}
+{% block title %}Queue Display — Center for Advanced Homeopathy{% endblock %}
 
 {% block extra_head %}
 <style>
+  .clinic-header {
+    text-align: center;
+    padding: 1.5rem 1rem 0.5rem;
+  }
+
+  .clinic-header h1 {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 0.25rem;
+  }
+
+  .branch-badge {
+    display: inline-block;
+    padding: 0.25rem 0.9rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    background: #1a2a4a;
+    color: var(--accent);
+    border: 1px solid #2a4080;
+    margin-bottom: 0.5rem;
+  }
+
+  .branch-badge.unset {
+    background: #1e2030;
+    color: var(--muted);
+    border-color: var(--border);
+  }
+
   .queue-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 1.5rem;
-    margin: 2rem 0;
+    margin: 1.5rem 0;
   }
 
   .queue-card {
@@ -20,21 +52,21 @@
   }
 
   .queue-card .label {
-    font-size: 0.85rem;
+    font-size: 0.8rem;
     color: var(--muted);
     text-transform: uppercase;
     letter-spacing: 0.08em;
-    margin-bottom: 0.5rem;
+    margin-bottom: 0.4rem;
   }
 
   .queue-card .doctor-name {
-    font-size: 1.1rem;
+    font-size: 1rem;
     font-weight: 600;
-    margin-bottom: 1.5rem;
+    margin-bottom: 1.2rem;
   }
 
   .queue-card .serving-label {
-    font-size: 0.8rem;
+    font-size: 0.75rem;
     color: var(--muted);
     text-transform: uppercase;
     letter-spacing: 0.1em;
@@ -44,29 +76,24 @@
     font-size: 5rem;
     font-weight: 800;
     line-height: 1;
-    margin: 0.25rem 0;
+    margin: 0.2rem 0;
   }
 
   .junior .number { color: var(--accent); }
   .senior .number { color: var(--green); }
-
   .queue-card.zero .number { color: var(--muted); }
 
   .issued-bar {
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    padding: 1rem 1.5rem;
+    padding: 0.9rem 1.5rem;
     text-align: center;
     color: var(--muted);
-    font-size: 0.95rem;
+    font-size: 0.9rem;
   }
 
-  .issued-bar span {
-    color: var(--text);
-    font-weight: 700;
-    font-size: 1.1rem;
-  }
+  .issued-bar span { color: var(--text); font-weight: 700; font-size: 1rem; }
 
   .pulse {
     animation: pulse 0.6s ease-out;
@@ -86,15 +113,18 @@
 
 {% block content %}
 <div class="container">
-  <div style="text-align:center; padding: 1.5rem 0 0.5rem;">
-    <h1 style="font-size:1.3rem; color:var(--muted); font-weight:500;">Now Serving</h1>
+  <div class="clinic-header">
+    <h1>Center for Advanced Homeopathy</h1>
+    <div class="branch-badge {% if not state.branch %}unset{% endif %}" id="branch-badge">
+      {% if state.branch %}{{ state.branch }}{% else %}Branch not set{% endif %}
+    </div>
   </div>
 
   <div class="queue-grid">
     <div class="queue-card junior {% if state.junior_current == 0 %}zero{% endif %}" id="junior-card">
       <div class="label">Queue</div>
       <div class="doctor-name">Junior Doctor</div>
-      <div class="serving-label">Token</div>
+      <div class="serving-label">Now Serving</div>
       <div class="number" id="junior-num">
         {% if state.junior_current %}{{ state.junior_current }}{% else %}—{% endif %}
       </div>
@@ -103,7 +133,7 @@
     <div class="queue-card senior {% if state.senior_current == 0 %}zero{% endif %}" id="senior-card">
       <div class="label">Queue</div>
       <div class="doctor-name">Senior Doctor</div>
-      <div class="serving-label">Token</div>
+      <div class="serving-label">Now Serving</div>
       <div class="number" id="senior-num">
         {% if state.senior_current %}{{ state.senior_current }}{% else %}—{% endif %}
       </div>
@@ -114,7 +144,7 @@
     Tokens issued today: <span id="issued-num">{{ state.total_issued }}</span>
   </div>
 
-  <p style="text-align:center; color:var(--muted); font-size:0.8rem; margin-top:1.5rem;">
+  <p style="text-align:center; color:var(--muted); font-size:0.75rem; margin-top:1.2rem;">
     This page updates automatically.
   </p>
 </div>
@@ -124,12 +154,6 @@
 
   src.onmessage = function(e) {
     const d = JSON.parse(e.data);
-
-    const jNum = document.getElementById("junior-num");
-    const sNum = document.getElementById("senior-num");
-    const issued = document.getElementById("issued-num");
-    const jCard = document.getElementById("junior-card");
-    const sCard = document.getElementById("senior-card");
 
     function update(el, card, val) {
       const display = val > 0 ? val : "—";
@@ -142,9 +166,18 @@
       }
     }
 
-    update(jNum, jCard, d.junior);
-    update(sNum, sCard, d.senior);
-    issued.textContent = d.issued;
+    update(document.getElementById("junior-num"), document.getElementById("junior-card"), d.junior);
+    update(document.getElementById("senior-num"), document.getElementById("senior-card"), d.senior);
+    document.getElementById("issued-num").textContent = d.issued;
+
+    const badge = document.getElementById("branch-badge");
+    if (d.branch) {
+      badge.textContent = d.branch;
+      badge.classList.remove("unset");
+    } else {
+      badge.textContent = "Branch not set";
+      badge.classList.add("unset");
+    }
   };
 </script>
 {% endblock %}

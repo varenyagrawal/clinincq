@@ -2,17 +2,28 @@ from django.db import models
 from django.utils import timezone
 
 
+BRANCH_CHOICES = [
+    ('', 'Not Set'),
+    ('Gurgaon', 'Gurgaon'),
+    ('Dwarka', 'Dwarka'),
+    ('Preet Vihar', 'Preet Vihar'),
+    ('Green Park', 'Green Park'),
+]
+
+
 class DayState(models.Model):
     date = models.DateField(default=timezone.localdate, unique=True)
     junior_current = models.PositiveIntegerField(default=0)
     senior_current = models.PositiveIntegerField(default=0)
     total_issued = models.PositiveIntegerField(default=0)
+    branch = models.CharField(max_length=50, choices=BRANCH_CHOICES, blank=True, default='')
+    names_enabled = models.BooleanField(default=True)
 
     class Meta:
         verbose_name = "Day State"
 
     def __str__(self):
-        return f"{self.date} | J:{self.junior_current} S:{self.senior_current} Issued:{self.total_issued}"
+        return f"{self.date} | {self.branch or 'No branch'} | J:{self.junior_current} S:{self.senior_current} Issued:{self.total_issued}"
 
     @classmethod
     def today(cls):

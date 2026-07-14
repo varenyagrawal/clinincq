@@ -5,14 +5,11 @@ from django.shortcuts import render, redirect
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
-from django.contrib import messages
 from django.http import StreamingHttpResponse, JsonResponse, HttpResponseForbidden
-from django.views.decorators.http import require_POST
-from django.views.decorators.csrf import csrf_exempt
 from django.conf import settings
 from django.utils import timezone
 
-from .models import DayState, ResetLog, Token
+from .models import DayState, ResetLog, Token, BRANCH_CHOICES
 
 # --- SSE broadcast ---
 
@@ -35,7 +32,22 @@ def _state_dict(state):
         "junior": state.junior_current,
         "senior": state.senior_current,
         "issued": state.total_issued,
+        "branch": state.branch or "",
     }
+
+
+def _reset_state(state, new_branch=None, reset_by=None):
+    """Zero all counters, clear tokens, optionally set a new branch."""
+    state.junior_current = 0
+    state.senior_current = 0
+    state.total_issued = 0
+    if new_branch is not None:
+        state.branch = new_branch
+    state.save()
+    Token.objects.filter(date=timezone.localdate()).delete()
+    if reset_by:
+        ResetLog.objects.create(reset_by=reset_by)
+    _broadcast(_state_dict(state))
 
 
 # --- Public display ---
@@ -65,7 +77,6 @@ def sse_events(request):
                 if client_queue:
                     yield client_queue.pop(0)
                 else:
-                    # heartbeat every 15s to keep connection alive
                     yield ": heartbeat\n\n"
                     time.sleep(15)
         except GeneratorExit:
@@ -99,21 +110,52 @@ def receptionist_pin(request):
 def token_issue(request):
     if not request.session.get("receptionist_authenticated"):
         return redirect("receptionist_pin")
+
     state = DayState.today()
     token_number = None
     token_name = None
     error = None
+
     if request.method == "POST":
-        name = request.POST.get("patient_name", "").strip()
-        if not name:
-            error = "Please enter the patient's name."
-        else:
-            state.total_issued += 1
+        action = request.POST.get("action")
+
+        if action == "toggle_names":
+            state.names_enabled = not state.names_enabled
             state.save()
-            token_number = state.total_issued
-            token_name = name
-            Token.objects.create(number=token_number, name=name)
-            _broadcast(_state_dict(state))
+
+        elif action == "bulk_issue":
+            try:
+                bulk_count = int(request.POST.get("bulk_count", 0))
+            except ValueError:
+                bulk_count = 0
+
+            if bulk_count <= 0:
+                error = "Please enter a valid number greater than 0."
+            elif bulk_count <= state.total_issued:
+                error = f"Bulk count ({bulk_count}) must be greater than current total ({state.total_issued})."
+            else:
+                state.total_issued = bulk_count
+                state.save()
+                _broadcast(_state_dict(state))
+
+        elif action == "issue_one":
+            if state.names_enabled:
+                name = request.POST.get("patient_name", "").strip()
+                if not name:
+                    error = "Please enter the patient's name."
+                else:
+                    state.total_issued += 1
+                    state.save()
+                    token_number = state.total_issued
+                    token_name = name
+                    Token.objects.create(number=token_number, name=name)
+                    _broadcast(_state_dict(state))
+            else:
+                state.total_issued += 1
+                state.save()
+                token_number = state.total_issued
+                _broadcast(_state_dict(state))
+
     return render(request, "queue_app/token_issue.html", {
         "state": state,
         "token_number": token_number,
@@ -123,8 +165,8 @@ def token_issue(request):
 
 
 def serving_names(request):
-    """Internal endpoint: returns names of patients currently being served.
-    Only called by the in-clinic display board — not linked from any public page."""
+    """Internal endpoint: returns names of currently-serving patients.
+    Only called by the in-clinic display board."""
     state = DayState.today()
     today = timezone.localdate()
 
@@ -139,6 +181,7 @@ def serving_names(request):
     return JsonResponse({
         "junior_name": get_name(state.junior_current),
         "senior_name": get_name(state.senior_current),
+        "names_enabled": state.names_enabled,
     })
 
 
@@ -150,10 +193,28 @@ def receptionist_logout(request):
 # --- Doctor controls ---
 
 def _doctor_control(request, role):
-    """Shared logic for junior/senior doctor control pages."""
     state = DayState.today()
+    branch_choices = [(v, l) for v, l in BRANCH_CHOICES if v]  # exclude blank
+
     if request.method == "POST":
         action = request.POST.get("action")
+
+        if action == "set_branch" and role == "senior":
+            new_branch = request.POST.get("branch", "").strip()
+            if new_branch not in dict(BRANCH_CHOICES):
+                pass  # ignore invalid
+            elif new_branch == state.branch:
+                pass  # no change
+            elif state.total_issued > 0:
+                # Mid-day branch change: reset everything
+                _reset_state(state, new_branch=new_branch,
+                             reset_by=request.user.username + " (branch change)")
+            else:
+                state.branch = new_branch
+                state.save()
+                _broadcast(_state_dict(state))
+            return redirect("doctor_senior")
+
         if role == "junior":
             current = state.junior_current
             if action == "next" and current < state.total_issued:
@@ -172,17 +233,21 @@ def _doctor_control(request, role):
             elif action == "skip" and current < state.junior_current:
                 state.senior_current += 1
             state.save()
+
         _broadcast(_state_dict(state))
         return redirect(f"doctor_{role}")
 
-    waiting = state.total_issued - state.junior_current if role == "junior" \
-        else state.junior_current - state.senior_current
+    waiting = (state.total_issued - state.junior_current) if role == "junior" \
+        else (state.junior_current - state.senior_current)
+
     return render(request, "queue_app/doctor_control.html", {
         "state": state,
         "role": role,
         "role_label": role.capitalize(),
         "current": state.junior_current if role == "junior" else state.senior_current,
         "waiting": max(0, waiting),
+        "branch_choices": branch_choices,
+        "can_set_branch": role == "senior",
     })
 
 
@@ -244,35 +309,47 @@ def change_password(request):
     return render(request, "queue_app/change_password.html", {"error": error, "success": success})
 
 
-# --- Reset ---
+# --- Reset / Admin ---
 
 @login_required
 def reset_day(request):
     if not request.user.is_superuser:
-        return HttpResponseForbidden("Only admin can reset.")
+        return HttpResponseForbidden("Only admin can access this page.")
     error = None
     success = None
+
     if request.method == "POST":
         action = request.POST.get("action")
+
         if action == "reset":
             state = DayState.today()
-            state.junior_current = 0
-            state.senior_current = 0
-            state.total_issued = 0
-            state.save()
-            Token.objects.filter(date=timezone.localdate()).delete()
-            ResetLog.objects.create(reset_by=request.user.username)
-            _broadcast(_state_dict(state))
+            _reset_state(state, reset_by=request.user.username)
             success = "Day has been reset. All counters are back to 0."
+
+        elif action == "set_branch":
+            new_branch = request.POST.get("branch", "").strip()
+            if new_branch not in dict(BRANCH_CHOICES):
+                error = "Invalid branch selected."
+            else:
+                state = DayState.today()
+                if state.total_issued > 0 and new_branch != state.branch:
+                    _reset_state(state, new_branch=new_branch,
+                                 reset_by=request.user.username + " (branch change)")
+                    success = f"Branch changed to {new_branch} and counters reset."
+                else:
+                    state.branch = new_branch
+                    state.save()
+                    _broadcast(_state_dict(state))
+                    success = f"Branch set to {new_branch}."
+
         elif action == "change_pin":
             new_pin = request.POST.get("new_pin", "").strip()
             if not new_pin.isdigit() or len(new_pin) < 4:
                 error = "PIN must be at least 4 digits."
             else:
-                # Write new PIN to settings file at runtime (persists in memory only;
-                # for production, write to a local config file or env var)
                 settings.RECEPTIONIST_PIN = new_pin
-                success = f"Receptionist PIN changed to {new_pin}. Note: restart server to make permanent."
+                success = f"Receptionist PIN changed to {new_pin}. Update .env to make permanent."
+
         elif action == "change_doctor_password":
             doctor = request.POST.get("doctor")
             new_pass = request.POST.get("new_password", "")
@@ -287,10 +364,14 @@ def reset_day(request):
             else:
                 error = "Invalid doctor or password too short."
 
+    state = DayState.today()
     logs = ResetLog.objects.order_by("-reset_at")[:10]
+    branch_choices = [(v, l) for v, l in BRANCH_CHOICES if v]
     return render(request, "queue_app/reset.html", {
         "error": error,
         "success": success,
         "logs": logs,
         "current_pin": settings.RECEPTIONIST_PIN,
+        "state": state,
+        "branch_choices": branch_choices,
     })
