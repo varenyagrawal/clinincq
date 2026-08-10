@@ -1,5 +1,5 @@
 import json
-import time
+import queue
 import threading
 from django.shortcuts import render, redirect
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
@@ -22,7 +22,7 @@ def _broadcast(data: dict):
     with _sse_lock:
         for q in list(_sse_clients):
             try:
-                q.append(payload)
+                q.put_nowait(payload)
             except Exception:
                 pass
 
@@ -65,7 +65,7 @@ def display_board(request):
 # --- SSE endpoint ---
 
 def sse_events(request):
-    client_queue = []
+    client_queue = queue.Queue()
     with _sse_lock:
         _sse_clients.append(client_queue)
 
@@ -74,11 +74,11 @@ def sse_events(request):
         yield f"data: {json.dumps(_state_dict(state))}\n\n"
         try:
             while True:
-                if client_queue:
-                    yield client_queue.pop(0)
-                else:
+                try:
+                    payload = client_queue.get(timeout=20)
+                    yield payload
+                except queue.Empty:
                     yield ": heartbeat\n\n"
-                    time.sleep(15)
         except GeneratorExit:
             pass
         finally:
